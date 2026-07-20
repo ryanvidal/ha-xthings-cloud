@@ -8,7 +8,7 @@ from typing import Any, Callable
 
 import aiohttp
 
-from .const import WS_URL
+from .const import WS_URL, XthingsCloudLockStatus
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -90,7 +90,7 @@ class XthingsCloudWebSocket:
         """Establish connection, authenticate, and process messages."""
         _LOGGER.info("WebSocket connecting to %s", WS_URL)
         try:
-            self._ws = await self._session.ws_connect(WS_URL, heartbeat=30)
+            self._ws = await self._session.ws_connect(WS_URL)
         except Exception as err:
             _LOGGER.error("WebSocket connection failed: %s (%s)", err, type(err).__name__)
             return
@@ -132,10 +132,10 @@ class XthingsCloudWebSocket:
         self._ping_task = None
 
     async def _async_ping_loop(self) -> None:
-        """Send application-level ping every 55 seconds."""
+        """Send application-level ping every 25 seconds."""
         try:
             while self._ws and not self._ws.closed:
-                await asyncio.sleep(55)
+                await asyncio.sleep(25)
                 if self._ws and not self._ws.closed:
                     await self._ws.send_json({"cmd": "ping"})
                     _LOGGER.debug("WebSocket ping sent")
@@ -184,8 +184,10 @@ class XthingsCloudWebSocket:
                 status["on"] = status["power"] == 1
             if "is_locked" in status:
                 is_locked = status["is_locked"]
-                status["locked"] = is_locked == 2
-                status["jammed"] = is_locked == 3
+                if isinstance(is_locked, int) and not isinstance(is_locked, bool):
+                    status["locked"] = is_locked == XthingsCloudLockStatus.LOCKED
+                    status["jammed"] = is_locked == XthingsCloudLockStatus.JAMMED
+                    status["is_locked"] = is_locked == XthingsCloudLockStatus.LOCKED
             self._on_device_status(device_uuid, status)
 
     def _handle_device_photo(self, data: Any) -> None:

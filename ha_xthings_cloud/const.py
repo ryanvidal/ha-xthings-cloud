@@ -1,5 +1,14 @@
 """Constants for Xthings Cloud API."""
 
+from enum import IntEnum
+
+class XthingsCloudLockStatus(IntEnum):
+    """Xthings Cloud lock status."""
+
+    LOCKED = 1
+    UNLOCKED = 2
+    JAMMED = 3
+
 API_BASE_URL = "https://api.cloud.xthings.com/ha"
 
 # Auth endpoints
