@@ -71,6 +71,14 @@ class XthingsCloudWebSocket:
                 pass
         self._task = None
 
+    async def async_send_command(self, payload: dict[str, Any]) -> None:
+        """Send arbitrary JSON command over WebSocket."""
+        from typing import Any
+        if self._ws and not self._ws.closed:
+            await self._ws.send_json(payload)
+        else:
+            _LOGGER.error("Cannot send command, WebSocket is not connected")
+
     async def _async_run(self) -> None:
         """Main loop with exponential backoff reconnect."""
         while not self._stopping:
